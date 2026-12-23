@@ -1,0 +1,14 @@
+{
+  "dataset_handle": "truthisneverlinear/childrens-dental-panoramic-radiographs-dataset",
+  "base_weights": "yolo11s.pt",
+  "imgsz": 1024,
+  "batch": 8,
+  "epochs": 100,
+  "patience": 25,
+  "confidence_threshold": 0.25,
+  "min_component_area_px": 20,
+  "val_fraction": 0.15,
+  "test_fraction": 0.15,
+  "save_period": 5,
+  "seed": 42
+}

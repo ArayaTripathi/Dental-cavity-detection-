@@ -1,0 +1,2 @@
+precision,recall,mAP50,mAP50_95,test_images,dataset_scope,all_age_validated
+0.74330988641051,0.7189328520051077,0.780322018129748,0.5718846533697416,225,Children's Dental Panoramic Radiographs Dataset caries segmentation subset,False

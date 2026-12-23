@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Large training artifacts & bulk prediction outputs
+training_runs/
+training_run_complete/
+predictions/*.png
+cavity_last.pt

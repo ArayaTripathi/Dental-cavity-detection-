@@ -1,0 +1,31 @@
+{
+  "created_utc": "2026-12-22T11:54:35.099537+00:00",
+  "python": "3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0]",
+  "platform": "Linux-6.18.67+-x86_64-with-glibc2.39",
+  "torch": "2.11.0+cu130",
+  "ultralytics": "8.4.253",
+  "cuda_available": true,
+  "device": "0",
+  "config": {
+    "dataset_handle": "truthisneverlinear/childrens-dental-panoramic-radiographs-dataset",
+    "base_weights": "yolo11s.pt",
+    "imgsz": 1024,
+    "batch": 8,
+    "epochs": 100,
+    "patience": 25,
+    "confidence_threshold": 0.25,
+    "min_component_area_px": 20,
+    "val_fraction": 0.15,
+    "test_fraction": 0.15,
+    "save_period": 5,
+    "seed": 42
+  },
+  "dataset_handle": "truthisneverlinear/childrens-dental-panoramic-radiographs-dataset",
+  "dataset_images_matched": 1504,
+  "split_counts": {
+    "test": 225,
+    "val": 225,
+    "train": 1054
+  },
+  "age_scope_warning": "Pediatric source dataset only; all-age generalization is not established."
+}

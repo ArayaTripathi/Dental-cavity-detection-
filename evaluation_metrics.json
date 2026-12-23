@@ -1,0 +1,9 @@
+{
+  "precision": 0.74330988641051,
+  "recall": 0.7189328520051077,
+  "mAP50": 0.780322018129748,
+  "mAP50_95": 0.5718846533697416,
+  "test_images": 225,
+  "dataset_scope": "Children's Dental Panoramic Radiographs Dataset caries segmentation subset",
+  "all_age_validated": false
+}

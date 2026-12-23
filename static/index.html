@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dental Cavity X-Ray Screening</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M7 3C4.5 3 3 5 3 8c0 2.5 1 4.5 1.5 7 .5 2.5 1 6 2.5 6s2-3 2.5-5c.3-1.2 1-2 2.5-2s2.2.8 2.5 2c.5 2 1 5 2.5 5s2-3.5 2.5-6C20 12.5 21 10.5 21 8c0-3-1.5-5-4-5-2 0-3.2 1-5 1s-3-1-5-1z"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Dental Panoramic X-Ray Cavity Screening</h1>
+          <p class="subtitle">Radiograph Preprocessing &amp; YOLO11s Inference Workstation</p>
+        </div>
+      </div>
+      <div class="status-group">
+        <span id="model-status-pill" class="pill pill-loading">Checking model...</span>
+      </div>
+    </header>
+
+    <div class="disclaimer-banner" role="note">
+      <strong>Clinical Notice:</strong> Confidence is a model score, not a calibrated probability of disease. Trained on a pediatric panoramic caries dataset; all-age generalization is not established. Outputs must be reviewed by a licensed dentist and are not a definitive diagnosis.
+    </div>
+
+    <main class="workspace">
+      <!-- Left Control Panel -->
+      <aside class="sidebar">
+        <section class="card">
+          <h2>1. Upload Radiograph</h2>
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload X-ray image">
+            <input id="file-input" type="file" accept="image/*,.png,.jpg,.jpeg,.bmp,.tif,.tiff,.webp" hidden />
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <p class="drop-title">Drop X-ray here or <span>browse</span></p>
+            <p class="drop-hint">PNG, JPG, BMP, TIFF, WebP</p>
+          </div>
+          <div id="file-meta" class="file-meta hidden">
+            <span id="file-name" class="file-name"></span>
+            <span id="file-size" class="file-size"></span>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>2. X-Ray Preprocessing</h2>
+          <div class="control-row">
+            <label class="toggle-label">
+              <input type="checkbox" id="opt-grayscale" checked />
+              <span>Grayscale Standardization</span>
+            </label>
+          </div>
+
+          <div class="control-row">
+            <label class="toggle-label">
+              <input type="checkbox" id="opt-clahe" checked />
+              <span>CLAHE Contrast Enhancement</span>
+            </label>
+          </div>
+
+          <div id="clahe-params" class="sub-controls">
+            <div class="slider-row">
+              <div class="slider-header">
+                <label for="opt-clahe-clip">CLAHE Clip Limit</label>
+                <span id="val-clahe-clip" class="mono">2.0</span>
+              </div>
+              <input type="range" id="opt-clahe-clip" min="0.5" max="6.0" step="0.5" value="2.0" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-header">
+                <label for="opt-clahe-grid">Tile Grid Size</label>
+                <span id="val-clahe-grid" class="mono">8×8</span>
+              </div>
+              <select id="opt-clahe-grid">
+                <option value="4">4 × 4</option>
+                <option value="8" selected>8 × 8 (Standard)</option>
+                <option value="16">16 × 16</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <label class="toggle-label">
+              <input type="checkbox" id="opt-norm-contrast" />
+              <span>Percentile Stretch (1%–99%)</span>
+            </label>
+          </div>
+
+          <div class="slider-row">
+            <label for="opt-denoise">Denoising Filter</label>
+            <select id="opt-denoise">
+              <option value="bilateral" selected>Bilateral (Edge-Preserving)</option>
+              <option value="gaussian">Gaussian (3×3)</option>
+              <option value="median">Median (3×3)</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>3. Model Inference</h2>
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="opt-confidence">Confidence Threshold</label>
+              <span id="val-confidence" class="mono">0.25</span>
+            </div>
+            <input type="range" id="opt-confidence" min="0.05" max="0.90" step="0.05" value="0.25" />
+          </div>
+
+          <button id="btn-predict" class="btn-primary" disabled>
+            <span id="btn-predict-text">Run Preprocessing &amp; Predict</span>
+          </button>
+          <p id="error-box" class="error-box hidden" role="alert"></p>
+        </section>
+
+        <section class="card metrics-card">
+          <h2>Model Benchmark</h2>
+          <div id="model-metrics" class="metrics-grid">
+            <div class="metric-item"><span class="metric-label">mAP@50</span><span class="metric-val" id="m-map50">—</span></div>
+            <div class="metric-item"><span class="metric-label">mAP@50-95</span><span class="metric-val" id="m-map5095">—</span></div>
+            <div class="metric-item"><span class="metric-label">Precision</span><span class="metric-val" id="m-prec">—</span></div>
+            <div class="metric-item"><span class="metric-label">Recall</span><span class="metric-val" id="m-rec">—</span></div>
+          </div>
+          <p id="model-scope-note" class="muted-note"></p>
+        </section>
+      </aside>
+
+      <!-- Main Results Area -->
+      <section class="results-pane">
+        <!-- KPI Summary Strip -->
+        <div class="kpi-strip">
+          <div class="kpi-card">
+            <span class="kpi-label">Suspected Cavities</span>
+            <span id="kpi-count" class="kpi-value">—</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Max Confidence</span>
+            <span id="kpi-max-conf" class="kpi-value">—</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Inference Time</span>
+            <span id="kpi-time" class="kpi-value">—</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Resolution</span>
+            <span id="kpi-res" class="kpi-value">—</span>
+          </div>
+        </div>
+
+        <!-- Viewer Card -->
+        <div class="card viewer-card">
+          <div class="viewer-toolbar">
+            <div class="tabs" role="tablist">
+              <button class="tab active" data-view="annotated" role="tab">Prediction</button>
+              <button class="tab" data-view="preprocessed" role="tab">Preprocessed</button>
+              <button class="tab" data-view="original" role="tab">Original</button>
+              <button class="tab" data-view="compare" role="tab">Side-by-Side</button>
+            </div>
+            <div class="viewer-actions">
+              <label class="inline-toggle">
+                <input type="checkbox" id="opt-overlay" checked />
+                <span>Interactive Overlay</span>
+              </label>
+              <button id="btn-dl-annotated" class="btn-secondary" disabled>Annotated PNG</button>
+              <button id="btn-dl-preprocessed" class="btn-secondary" disabled>Preprocessed PNG</button>
+              <button id="btn-dl-json" class="btn-secondary" disabled>JSON Report</button>
+            </div>
+          </div>
+
+          <div id="applied-steps-bar" class="steps-bar hidden">
+            <span class="steps-label">Applied preprocessing:</span>
+            <div id="steps-chips" class="chips"></div>
+          </div>
+
+          <div id="viewer-stage" class="viewer-stage">
+            <div id="empty-state" class="empty-state">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+              </svg>
+              <h3>No radiograph analyzed yet</h3>
+              <p>Upload a dental panoramic X-ray on the left and click <strong>Run Preprocessing &amp; Predict</strong>.</p>
+            </div>
+
+            <div id="single-view" class="image-wrapper hidden">
+              <img id="viewer-img" alt="Radiograph output" />
+              <svg id="overlay-svg" class="overlay-svg"></svg>
+            </div>
+
+            <div id="compare-view" class="compare-grid hidden">
+              <div class="compare-pane">
+                <span class="pane-badge">Preprocessed Input</span>
+                <img id="compare-prep-img" alt="Preprocessed radiograph" />
+              </div>
+              <div class="compare-pane">
+                <span class="pane-badge">Model Prediction</span>
+                <img id="compare-pred-img" alt="Predicted radiograph" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detections Table -->
+        <div class="card table-card">
+          <div class="table-header">
+            <h2>Detected Findings</h2>
+            <span id="table-hint" class="muted-note">Click a row to highlight its bounding box</span>
+          </div>
+          <div class="table-scroll">
+            <table id="detections-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Label</th>
+                  <th>Confidence</th>
+                  <th>Bounding Box [x1, y1, x2, y2]</th>
+                  <th>Dimensions (px)</th>
+                </tr>
+              </thead>
+              <tbody id="detections-body">
+                <tr>
+                  <td colspan="5" class="empty-cell">Run prediction to view detected cavity regions.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
